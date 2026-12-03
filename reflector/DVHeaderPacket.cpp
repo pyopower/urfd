@@ -151,10 +151,20 @@ CDvHeaderPacket::CDvHeaderPacket(const CM17Packet &m17) : CPacket(m17)
 	m_csUR = CCallsign("CQCQCQ");
 	m_csMY = m17.GetSourceCallsign();
 	auto str = m17.GetDestCallsign().GetCS();
-	if (0 == str.compare(0, 4, "URF-"))
+	if (str.size() > 3 && str[3] == '-')
 	{
-		// take care of WPSD M17Host file format
+		// take care of hyphenated reflector names: WPSD M17Host "URF-xxx",
+		// M17 hosts files "M17-xxx A" and "M17-xxx-A"
 		str.erase(str.begin()+3);
+		auto dash = str.find('-');
+		if (dash != std::string::npos)
+		{
+			char mod = (dash + 1 < str.size()) ? str[dash + 1] : ' ';
+			str.resize(dash);
+			if (str.size() < CALLSIGN_LEN - 1)
+				str.resize(CALLSIGN_LEN - 1, ' ');
+			str.push_back(mod);
+		}
 		m_csRPT1 = m_csRPT2 = CCallsign(str);
 	}
 	else
