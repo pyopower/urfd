@@ -337,13 +337,17 @@ bool CConfigure::ReadData(const std::string &path)
 					badParam(key);
 				break;
 			case ESection::dcs:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JDCS) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.dcs.port] = getUnsigned(value, "DCS Port", 1024, 65535, 30051);
 				else
 					badParam(key);
 				break;
 			case ESection::dextra:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JDEXTRA) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.dextra.port] = getUnsigned(value, "DExtra Port", 1024, 65535, 30001);
 				else
 					badParam(key);
@@ -355,25 +359,33 @@ bool CConfigure::ReadData(const std::string &path)
 					badParam(key);
 				break;
 			case ESection::dmrplus:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JDMRPLUS) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.dmrplus.port] = getUnsigned(value, "DMRPlus Port", 1024, 65535, 8880);
 				else
 					badParam(key);
 				break;
 			case ESection::dplus:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JDPLUS) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.dplus.port] = getUnsigned(value, "DPlus Port", 1024, 65535, 20001);
 				else
 					badParam(key);
 				break;
 			case ESection::m17:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JM17) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.m17.port] = getUnsigned(value, "M17 Port", 1024, 65535, 17000);
 				else
 					badParam(key);
 				break;
 			case ESection::mmdvm:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JMMDVM) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.mmdvm.port] = getUnsigned(value, "MMDVM Port", 1024, 65535, 62030);
 				else if (0 == key.compare(JDEFAULTID))
 					data[g_Keys.mmdvm.defaultid] = getUnsigned(value, "MMDVM DefaultID", 0, 9999999, 0);
@@ -381,7 +393,9 @@ bool CConfigure::ReadData(const std::string &path)
 					badParam(key);
 				break;
 			case ESection::nxdn:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JNXDN) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.nxdn.port] = getUnsigned(value, "NDXN Port", 1024, 65535, 41400);
 				else if (0 == key.compare(JAUTOLINKMODULE))
 					setAutolink(JNXDN, g_Keys.nxdn.autolinkmod, value);
@@ -391,7 +405,9 @@ bool CConfigure::ReadData(const std::string &path)
 					badParam(key);
 				break;
 			case ESection::p25:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JP25) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.p25.port] = getUnsigned(value, "P25 Port", 1024, 65535, 41000);
 				else if (0 == key.compare(JAUTOLINKMODULE))
 					setAutolink(JP25, g_Keys.p25.autolinkmod, value);
@@ -401,7 +417,9 @@ bool CConfigure::ReadData(const std::string &path)
 					badParam(key);
 				break;
 			case ESection::urf:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JURF) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.urf.port] = getUnsigned(value, "URF Port", 1024, 65535, 10017);
 				else
 					badParam(key);
@@ -425,7 +443,9 @@ bool CConfigure::ReadData(const std::string &path)
 					badParam(key);
 				break;
 			case ESection::ysf:
-				if (0 == key.compare(JPORT))
+				if (0 == key.compare(JENABLE))
+					data[std::string(JYSF) + JENABLE] = IS_TRUE(value[0]);
+				else if (0 == key.compare(JPORT))
 					data[g_Keys.ysf.port] = getUnsigned(value, "YSF Port", 1024, 65535, 42000);
 				else if (0 == key.compare(JAUTOLINKMODULE))
 					setAutolink(JYSF, g_Keys.ysf.autolinkmod, value);
@@ -930,6 +950,13 @@ ERefreshType CConfigure::GetRefreshType(const std::string &key) const
 		}
 	}
 	return type;
+}
+
+bool CConfigure::IsProtocolEnabled(const std::string &section) const
+// a protocol without an Enable key in its section is enabled (upstream behaviour)
+{
+	const std::string key(section + JENABLE);
+	return (! data.contains(key)) || GetBoolean(key);
 }
 
 bool CConfigure::Contains(const std::string &key) const

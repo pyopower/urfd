@@ -35,6 +35,7 @@ public:
 	CConfigure();
 	bool ReadData(const std::string &path);
 	bool Contains(const std::string &key) const;
+	bool IsProtocolEnabled(const std::string &section) const;
 	void Dump(bool justpublic) const;
 	std::string GetString(const std::string &key) const;
 	unsigned GetUnsigned(const std::string &key) const;
