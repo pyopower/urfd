@@ -15,6 +15,12 @@
 #  Brandmeister links use three params, no port is specified. Example:
 #    BM3104 162.248.88.117 E
 #
+#  XLX (xlxd) reflectors use the same three params, over UDP 10002
+#  ([Brandmeister] Enable = true). Example:
+#    XLX270 158.64.26.132 EF
+#  On that link this reflector calls itself XLXnnn (URF123 -> XLX123), so the
+#  xlxd.interlink of the other side must list it as XLX123, not URF123.
+#
 #  note: Remote URFD must list this in its interlink file
 #        for the link to be established.
 #############################################################################

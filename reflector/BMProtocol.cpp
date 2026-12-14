@@ -17,6 +17,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <string.h>
+#include <algorithm>
 
 #include "BMPeer.h"
 #include "BMProtocol.h"
@@ -313,12 +314,14 @@ void CBMProtocol::HandlePeerLinks(void)
 	for ( auto it=ilmap->begin(); it!=ilmap->end(); it++ )
 	{
 		const auto cs = it->first;
-		if (0 == cs.substr(0, 2).compare("BM") && (nullptr==peers->FindPeer(CCallsign(cs), EProtocol::bm)))
+		// every non-URF entry (BM, XLX, ...) is reached with this protocol; an XLX
+		// reflector only creates its side of the link after we send it a connect
+		if (0 != cs.substr(0, 3).compare("URF") && (nullptr==peers->FindPeer(CCallsign(cs), EProtocol::bm)))
 		{
 			// send connect packet to re-initiate peer link
 			EncodeConnectPacket(&buffer, it->second.GetModules().c_str());
 			Send(buffer, it->second.GetIp(), m_Port);
-			std::cout << "Sending connect packet to BM peer " << cs << " @ " << it->second.GetIp() << " for modules " << it->second.GetModules() << std::endl;
+			std::cout << "Sending connect packet to XLX/BM peer " << cs << " @ " << it->second.GetIp() << " for modules " << it->second.GetModules() << std::endl;
 		}
 	}
 
@@ -461,6 +464,16 @@ bool CBMProtocol::IsValidDvFramePacket(const CBuffer &Buffer, std::unique_ptr<CD
 {
 	if ( 45==Buffer.size() && 0==Buffer.Compare((uint8_t *)"DSVT", 4) && 0x20U==Buffer.data()[4] && 0x20U==Buffer.data()[8] )
 	{
+		// An XLX reflector without a transcoder (AMBEd) only fills the codec its
+		// user spoke: a D-Star stream comes with an all-zero DMR field and vice versa.
+		// Transcode from the codec that carries audio, or a D-Star stream from such
+		// a peer would be rebuilt from silence. Both filled (transcoding XLX, BM): DMR.
+		const uint8_t *dstar = &(Buffer.data()[15]);
+		const uint8_t *dmr   = &(Buffer.data()[29]);
+		const bool hasDstar = std::any_of(dstar, dstar + 9, [](uint8_t b) { return b != 0; });
+		const bool hasDmr   = std::any_of(dmr,   dmr   + 9, [](uint8_t b) { return b != 0; });
+		const ECodecType codecIn = (hasDstar && !hasDmr) ? ECodecType::dstar : ECodecType::dmr;
+
 		// create packet
 		dvframe = std::unique_ptr<CDvFramePacket>(new CDvFramePacket(
 			// sid
@@ -469,7 +482,7 @@ bool CBMProtocol::IsValidDvFramePacket(const CBuffer &Buffer, std::unique_ptr<CD
 			Buffer.data()[14], &(Buffer.data()[15]), &(Buffer.data()[24]),
 			// dmr
 			Buffer.data()[27], Buffer.data()[28], &(Buffer.data()[29]), &(Buffer.data()[38]),
-			ECodecType::dmr, 0x40U==(Buffer.data()[14] & 0x40U)));
+			codecIn, 0x40U==(Buffer.data()[14] & 0x40U)));
 
 		// check validity of packet
 		if ( dvframe && dvframe->IsValid() )
