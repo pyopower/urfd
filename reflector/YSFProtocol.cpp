@@ -278,9 +278,12 @@ void CYsfProtocol::OnDvHeaderPacketIn(std::unique_ptr<CDvHeaderPacket> &Header, 
 			rpt1 = client->GetCallsign();
 
 			// module selection by DGID
+			// DGID 10 -> A, 11 -> B, ... 35 -> Z (only modules configured on this reflector)
 			if (m_EnableDGID && dgid >= 10 && dgid <= 35) {
 				char newModule = 'A' + (dgid - 10);
-				if (client->GetReflectorModule() != newModule) {
+				if (! g_Reflector.IsValidModule(newModule)) {
+					std::cout << "YSF: DGID " << int(dgid) << " from " << client->GetCallsign() << " asks for module " << newModule << ", which is not configured; staying on " << client->GetReflectorModule() << std::endl;
+				} else if (client->GetReflectorModule() != newModule) {
 					std::cout << "YSF: DGID module switch for " << client->GetCallsign() << " from " << client->GetReflectorModule() << " to " << newModule << std::endl;
 					client->SetReflectorModule(newModule);
 				}
