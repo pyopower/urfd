@@ -1,0 +1,100 @@
+version: '2.4'
+
+services:
+    urfd-reflector:
+        container_name: urfd-reflector
+        environment:
+        # Reflector info:
+          - CALLSIGN=URF???
+          - EMAIL=your@mail.com
+        # if dont have dns keep the default
+          - URL=http://localhost
+        # two letter country code
+          - COUNTRY=PA
+          - SPONSOR=My Club
+          - TZ=America/Panama
+        # If Docker can't find your public IP, set it here
+#          - IPV4_EXT=203.0.113.10
+          - MODULES=ABC
+        # Name your modules however you like (MODULEA to MODULEZ)
+          - MODULEA=All Modes
+          - MODULEB=DMR
+          - MODULEC=Test
+        # Transcoder by software (mbelib-neo + Codec2), no AMBE dongle needed.
+        # Transcoded modules hear every mode, D-Star included; the others only cross DMR, YSF and NXDN.
+          - TRANSCODER=true
+          - TRANSCODED_MODULES=A
+        # ---------------- Modes: true / false. Comment the port of every mode you turn off.
+        # DSTAR switches DCS, DExtra and DPlus together (or set DCS, DEXTRA, DPLUS one by one)
+          - DSTAR=true
+          - DMR=true                  # MMDVM / homebrew (hotspots, XLX peers)
+          - DMRPLUS=true
+          - YSF=true
+          - M17=true
+          - P25=true
+          - NXDN=true
+          - URF=true                  # URF <-> URF interlinks
+          - BM=false                  # Brandmeister, needs lines in INTERLINKn
+          - G3=false                  # Icom G3 terminal
+          - USRP=false                # AllStar node (analog), needs a transcoded module
+        # ---------------- Mode options
+        # Module where YSF, P25 and NXDN users land (empty = they pick it)
+          - YSF_MODULE=A
+          - P25_MODULE=A
+          - NXDN_MODULE=A
+        # YSF module by DG-ID: DG-ID 10 -> A, 11 -> B, 12 -> C ... (only modules in MODULES; 0-9 keep the module)
+          - YSF_DGID=true
+        # YSF listing (register.ysfreflector.de / dvref.com); name up to 13 characters
+          - YSF_ID=12345
+          - YSF_NAME=URF???
+          - YSF_DESCRIPTION=URF Reflector
+          - P25_ID=12345
+          - NXDN_ID=12345
+        # AllStar node, when USRP=true
+#          - USRP_IP=203.0.113.20
+#          - USRP_MODULE=A
+#          - USRP_CALLSIGN=ALLSTAR
+        # Interlinks, one per line (see urfd.interlink): URF peers, XLX, BM
+#          - INTERLINK1=URF123 urf123.example.com ABC
+        # Dashboard:
+          - DASHBOARD=true
+        # only set CALLHOME to true once you are certain your configuration is correct
+          - CALLHOME=false
+        ports:
+          - 8188:80/tcp               # dashboard
+          - 17171:17171/udp           # Ham-DHT
+        # D-Star
+          - 30051:30051/udp           # DCS
+          - 30001:30001/udp           # DExtra
+          - 20001:20001/udp           # DPlus
+        # DMR
+          - 62030:62030/udp           # MMDVM / homebrew
+          - 8880:8880/udp             # DMR+ (DMO mode)
+          - 42000:42000/udp           # YSF
+          - 17000:17000/udp           # M17
+          - 41000:41000/udp           # P25
+          - 41400:41400/udp           # NXDN
+          - 10017:10017/udp           # URF interlinks
+#          - 10002:10002/udp           # BM
+#          - 12345:12345/udp           # G3 config
+#          - 12346:12346/udp           # G3 presence
+#          - 40000:40000/udp           # G3 voice
+#          - 34000:34000/udp           # USRP (from the AllStar node)
+        volumes:
+          - urfd-reflector:/app/config
+        restart: unless-stopped
+      # Tag: latest. It's multi-architecture, AMD64, ARCH64, ARMV7.
+        image: ghcr.io/pyopower/urfd-reflector:latest
+        logging:
+          driver: json-file
+          options:
+            max-size: 5m
+        networks:
+          - bridge
+
+volumes:
+    urfd-reflector:
+
+networks:
+  bridge:
+    driver: bridge
